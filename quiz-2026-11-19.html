@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ihr seid die EZB</title>
+<style>
+  :root { --bg:#f4f7f8; --card:#ffffff; --text:#1e1e1e; --muted:#5f6b70; --navy:#12343b; --on-navy:#ffffff;
+          --accent:#e2711d; --ok:#1d7a3e; --ok-bg:#e3f3e8; --bad:#b3261e; --bad-bg:#fbe5e3; --line:#d5dee0; --soft:#eef3f4; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1c1f; --card:#18292d; --text:#eef3f4; --muted:#a9b8bc; --navy:#9fc3cb; --on-navy:#0f1c1f;
+            --accent:#f0954f; --ok:#7fd49b; --ok-bg:#183626; --bad:#f2a49d; --bad-bg:#3a1d1b; --line:#2c4247; --soft:#20353a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font: 17px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; }
+  .course { color:var(--muted); font-size:14px; margin:0; }
+  h1 { color:var(--navy); font-size:26px; margin:4px 0 6px; }
+  .hint { color:var(--muted); font-size:15px; margin:0 0 12px; }
+  .bar { height:6px; background:var(--line); border-radius:3px; margin:0 0 14px; overflow:hidden; }
+  #progress { height:100%; width:0; background:var(--accent); transition:width .3s; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .label { color:var(--accent); font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.04em; margin:0 0 10px; }
+  .ask { font-weight:700; margin:14px 0 8px; }
+  .facts { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:12px; }
+  .fact { background:var(--soft); border-radius:10px; padding:8px 6px; text-align:center; overflow-wrap:anywhere; hyphens:auto; }
+  .fact b { display:block; font-size:21px; color:var(--navy); }
+  .fact small { display:block; font-size:12px; color:var(--muted); line-height:1.25; }
+  .fact span { display:block; font-size:12px; font-weight:600; }
+  .situation { margin:0 0 12px; }
+  button.opt { display:flex; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; color:inherit;
+               background:transparent; border:1px solid var(--line); border-radius:10px; padding:11px 12px; margin-bottom:8px; cursor:pointer; }
+  button.opt i { font-style:normal; font-weight:700; font-size:20px; width:28px; height:28px; border-radius:50%;
+                 display:inline-flex; align-items:center; justify-content:center; background:var(--soft); color:var(--navy); flex:none; }
+  button.opt:disabled { cursor:default; opacity:.55; }
+  button.opt.chosen { opacity:1; border-width:2px; font-weight:600; }
+  button.opt.chosen.good, button.opt.right { border-color:var(--ok); background:var(--ok-bg); opacity:1; }
+  button.opt.chosen.notgood, button.opt.wrong { border-color:var(--bad); background:var(--bad-bg); opacity:1; }
+  .rating { font-weight:700; margin:4px 0 8px; }
+  .rating.good { color:var(--ok); } .rating.notgood { color:var(--bad); }
+  .effects { list-style:none; padding:0; margin:0 0 6px; }
+  .effects li { padding:6px 0; border-top:1px solid var(--line); font-size:15px; }
+  .effects li b { color:var(--navy); }
+  .real { background:var(--navy); color:var(--on-navy); border-radius:10px; padding:12px; font-size:15px; margin-top:10px; }
+  .real b { display:block; font-size:13px; text-transform:uppercase; letter-spacing:.03em; margin-bottom:2px; }
+  .explain { margin:6px 0 0; font-size:15px; }
+  .explain b.r { color:var(--ok); } .explain b.f { color:var(--bad); }
+  button.next { font:inherit; font-weight:700; color:#fff; background:var(--accent); border:0; border-radius:10px;
+                padding:12px 16px; margin-top:12px; cursor:pointer; width:100%; }
+  #result { background:var(--navy); color:var(--on-navy); border-radius:12px; padding:18px; text-align:center; }
+  #result strong { display:block; font-size:30px; }
+  #result small { display:block; margin-top:8px; opacity:.85; }
+  footer { color:var(--muted); font-size:13px; margin-top:22px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="course">GRW · Klasse 10 · 19.11.2026</p>
+  <h1>Ihr seid die EZB</h1>
+  <p class="hint">Teil 1: Ihr seid der EZB-Rat – drei Entscheidungen über den Leitzins, jeweils mit Begründung. Teil 2: vier Fragen zu heute. Teil 3: vier Fragen zu den letzten Stunden.</p>
+  <div class="bar"><div id="progress"></div></div>
+  <div id="stage"></div>
+  <footer>Diese Seite speichert und sendet keine Daten. Daten: Europäische Zentralbank (Leitzinsen, Kreditzinsen in Deutschland, Pressemitteilung vom 29.10.2026), Eurostat (Inflation September 2026). Werkstattkredit und Familie Berger: Fallbeispiel aus dem Unterricht.</footer>
+</main>
+<script>
+const ROUNDS = [{"label": "Runde 1 von 3 · Frühjahr 2016", "facts": [["Preise im Euroraum", "0,0 %", "März 2016 gegenüber Vorjahr"], ["Ziel der EZB", "ca. 2 %", "Preisanstieg pro Jahr"], ["Leitzins", "0,05 %", "Stand Anfang März 2016"]], "situation": "Die Preise im Euroraum steigen kaum – Anfang 2015 sind sie sogar gesunken (Januar 2015: −0,6 %). Das Ziel von 2 % wird weit verfehlt. Was tut ihr?", "options": [{"label": "Leitzins senken", "icon": "↓", "rating": "passend", "good": true, "laden": "Kredite werden billiger – eine Werkstatt zu finanzieren lohnt sich eher.", "sparer": "Familie Berger bekommt für ihr Erspartes kaum noch Zinsen.", "preise": "Haushalte und Unternehmen geben mehr aus – die Preise sollen wieder Richtung 2 % steigen."}, {"label": "Leitzins gleich lassen", "icon": "=", "rating": "zu zögerlich", "good": false, "laden": "Kredite bleiben so günstig wie bisher.", "sparer": "Für Erspartes gibt es weiter kaum Zinsen.", "preise": "Die Preise steigen weiter kaum – das Ziel von 2 % bleibt verfehlt."}, {"label": "Leitzins erhöhen", "icon": "↑", "rating": "nicht passend", "good": false, "laden": "Kredite werden teurer – ihr verschiebt die Werkstatt.", "sparer": "Familie Berger bekommt etwas mehr Zinsen.", "preise": "Es wird noch weniger gekauft – die Preise steigen noch weniger oder sinken sogar."}], "real": "Die EZB senkte den Leitzins im März 2016 auf 0 % – und ließ ihn dort mehr als sechs Jahre, bis Juli 2022.", "reasons": ["Die Preise steigen kaum – billigere Kredite sollen Käufe und Investitionen ankurbeln, bis die Preise wieder Richtung 2 % steigen.", "Die Preise steigen zu stark – niedrige Zinsen bremsen den Preisanstieg.", "Sparer sollen mehr Zinsen bekommen, damit sie mehr Geld ausgeben."]}, {"label": "Runde 2 von 3 · Herbst 2022", "facts": [["Preise im Euroraum", "10,6 %", "Oktober 2022 gegenüber Vorjahr"], ["Ziel der EZB", "ca. 2 %", "Preisanstieg pro Jahr"], ["Leitzins", "1,25 %", "seit Juli von 0 % angehoben"]], "situation": "Die Preise steigen so stark wie lange nicht: Im Oktober 2022 liegt die Inflation bei 10,6 %. Seit Juli hat die EZB den Leitzins schon von 0 % auf 1,25 % angehoben. Was tut ihr jetzt?", "options": [{"label": "Leitzins senken", "icon": "↓", "rating": "nicht passend", "good": false, "laden": "Kredite werden billiger, ihr investiert.", "sparer": "Familie Berger verliert durch die hohe Inflation noch mehr.", "preise": "Billiges Geld heizt die Nachfrage an – die Preise steigen noch schneller."}, {"label": "Leitzins gleich lassen", "icon": "=", "rating": "zu zögerlich", "good": false, "laden": "Kredite bleiben vergleichsweise günstig.", "sparer": "Die Zinsen liegen weit unter der Inflation – das Ersparte verliert an Wert.", "preise": "Die Nachfrage bleibt hoch – die Preise steigen weiter stark."}, {"label": "Leitzins erhöhen", "icon": "↑", "rating": "passend", "good": true, "laden": "Kredite werden deutlich teurer – euer Werkstattkredit kostet Ende 2023 rund 2.560 € Zinsen im Jahr statt 840 €.", "sparer": "Familie Berger bekommt wieder spürbar Zinsen.", "preise": "Es wird weniger gekauft und investiert – der Preisanstieg wird gebremst."}], "real": "Die EZB erhöhte weiter – in insgesamt zehn Schritten bis auf 4,5 % im September 2023. Danach ging die Inflation deutlich zurück (Dezember 2023: 2,9 %).", "reasons": ["Die Inflation liegt weit über 2 % – teurere Kredite bremsen Nachfrage und Preisanstieg.", "Höhere Zinsen machen Kredite billiger – dann investieren Unternehmen mehr.", "Höhere Zinsen sollen vor allem den Banken mehr Gewinn bringen."]}, {"label": "Runde 3 von 3 · Herbst 2026", "facts": [["Preise im Euroraum", "3,8 %", "September 2026 gegenüber Vorjahr"], ["Energie", "fast +19 %", "September 2026 gegenüber Vorjahr"], ["Leitzins", "2,65 %", "2026 schon zweimal erhöht"]], "situation": "Heute: Die Energiepreise sind stark gestiegen, die Inflation liegt bei 3,8 %. Gleichzeitig sieht die EZB Risiken für das Wachstum der Wirtschaft. Der Leitzins liegt bei 2,65 %. Was tut ihr?", "options": [{"label": "Leitzins senken", "icon": "↓", "rating": "schwer zu begründen", "good": false, "laden": "Kredite würden billiger – gut für eure Werkstatt.", "sparer": "Familie Berger bekäme weniger Zinsen.", "preise": "Bei 3,8 % Inflation würden die Preise wohl noch stärker steigen – das Ziel von 2 % rückt weiter weg."}, {"label": "Leitzins gleich lassen", "icon": "=", "rating": "vertretbar", "good": true, "laden": "Kredite bleiben so teuer wie jetzt (euer Kredit: rund 2.000 € Zinsen im Jahr).", "sparer": "Die Zinsen für Erspartes bleiben, wie sie sind.", "preise": "Ihr wartet ab, wie stark die Energiepreise wirken. Risiko: Die Inflation bleibt länger hoch."}, {"label": "Leitzins erhöhen", "icon": "↑", "rating": "vertretbar", "good": true, "laden": "Euer Kredit (heute rund 2.000 € Zinsen im Jahr) würde teurer – manche Investition unterbleibt.", "sparer": "Familie Berger bekommt mehr Zinsen.", "preise": "Die Inflation wird gebremst – aber die Wirtschaft wird zusätzlich gebremst."}], "real": "Am 29.10.2026 ließ die EZB den Leitzins bei 2,65 %. Sie schreibt, die gestiegenen Energiepreise brächten „Aufwärtsrisiken für die Inflationsaussichten und Abwärtsrisiken für die Wachstumsaussichten“. Auf einen Zinspfad legt sie sich nicht fest. Eine eindeutig richtige Antwort gibt es hier nicht – entscheidend ist eure Begründung.", "reasons": ["Die EZB muss abwägen: Ein höherer Leitzins bremst die Inflation, aber auch das Wachstum der Wirtschaft.", "Die Inflation liegt genau beim Ziel von 2 % – es gibt nichts zu entscheiden.", "Ein höherer Leitzins macht Kredite billiger und kurbelt so die Wirtschaft an."]}];
+const TODAY = [{"question": "Warum nennt man Banken „Kapitalsammelstellen“?", "options": ["Sie sammeln die Ersparnisse vieler Haushalte und verleihen sie als Kredite.", "Sie sammeln die Steuern für den Staat ein.", "Sie stellen das Bargeld für den Euroraum her.", "Sie sammeln Fahrräder und Maschinen als Pfand."], "explanation": "Banken bringen Sparer und Kreditnehmer zusammen: Einlagen rein, Kredite raus. Von der Zinsspanne lebt die Bank."}, {"question": "Euer Laden leiht sich 40.000 € zu 4 % Zinsen. Wie viel Zinsen zahlt er im ersten Jahr (ohne Tilgung)?", "options": ["1.600 €", "160 €", "4.000 €", "16.000 €"], "explanation": "1 % von 40.000 € sind 400 €. Also 4 × 400 € = 1.600 €."}, {"question": "Die EZB erhöht den Leitzins. Was passiert wahrscheinlich mit dem Zins für euren Werkstattkredit?", "options": ["Er steigt.", "Er sinkt.", "Er bleibt gleich – Leitzins und Kreditzins haben nichts miteinander zu tun.", "Die Bank darf keine Kredite mehr vergeben."], "explanation": "Banken leihen sich Geld bei der EZB zum Leitzins. Steigt er, verlangen sie meist auch mehr: Ende 2021 rund 2,1 %, Ende 2023 rund 6,4 %."}, {"question": "Familie Berger hat 30.000 € als Festgeld bei ihrer Bank. Die Bank geht pleite. Was passiert mit dem Geld?", "options": ["Es ist gesetzlich geschützt – bis 100.000 € pro Kunde und Bank.", "Es ist weg – das Risiko trägt allein Familie Berger.", "Nur Geld auf dem Girokonto ist geschützt, Festgeld nicht.", "Die EZB zahlt die Hälfte zurück."], "explanation": "Einlagensicherung: Guthaben auf Girokonto, Sparbuch oder Festgeld sind bis 100.000 € pro Kunde und Bank geschützt. Damit es gar nicht so weit kommt, kontrollieren BaFin, Bundesbank und EZB die Banken."}];
+const REVIEW = [{"question": "29.10. · Familie Berger kauft in eurem Laden ein Fahrrad. Was zeigt der Wirtschaftskreislauf?", "options": ["Das Fahrrad fließt vom Unternehmen zum Haushalt, das Geld in die Gegenrichtung.", "Fahrrad und Geld fließen beide vom Haushalt zum Unternehmen.", "Es fließt nur Geld – Güter kommen im Kreislauf nicht vor.", "Das Geld fließt vom Unternehmen zum Haushalt."], "explanation": "Güterstrom und Geldstrom laufen immer in entgegengesetzte Richtungen: Ware gegen Konsumausgabe."}, {"question": "29.10. · Jemand aus einem Haushalt arbeitet in eurem Laden. Was fließt vom Haushalt zum Unternehmen – und was zurück?", "options": ["Arbeitsleistung – zurück fließt Einkommen (Lohn).", "Konsumausgaben – zurück fließen Konsumgüter.", "Steuern – zurück fließt Kindergeld.", "Einlagen – zurück fließen Zinsen."], "explanation": "Für Arbeit gibt es Einkommen – Strom und Gegenstrom. Euer Laden braucht Haushalte also doppelt: als Arbeitskräfte und als Kundschaft."}, {"question": "05.11. · Wie nennt man den Teil des Einkommens, den ein Haushalt nicht für Konsum ausgibt?", "options": ["Ersparnis", "Umsatz", "Gewinn", "Investition"], "explanation": "Einkommen = Konsum + Ersparnis. Und heute habt ihr gesehen, wohin die Ersparnis fließt: zur Bank – und von dort als Kredit zu Unternehmen."}, {"question": "05.11. · In einer Krise sparen alle Haushalte gleichzeitig mehr. Was kann passieren?", "options": ["Umsätze und Einkommen sinken – dann können viele sogar weniger sparen.", "Alle haben am Ende sicher mehr Geld.", "Die Unternehmen verkaufen mehr.", "Nichts – Sparen betrifft nur den eigenen Haushalt."], "explanation": "Das Sparparadoxon: Der Konsum der einen ist das Einkommen der anderen. Was für einen Haushalt vernünftig ist, kann allen zusammen schaden."}];
+const TOTAL = ROUNDS.length * 2 + TODAY.length + REVIEW.length;
+const STEPS = ROUNDS.length + TODAY.length + REVIEW.length;
+const stage = document.getElementById('stage');
+const progress = document.getElementById('progress');
+let points = 0, index = 0;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function shuffled(n) {
+  const a = [];
+  for (let i = 0; i < n; i++) a.push(i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+function clearStage() {
+  while (stage.children.length) stage.removeChild(stage.children[0]);
+  progress.style.width = Math.round(100 * index / STEPS) + '%';
+}
+function nextButton(card) {
+  const last = index === STEPS - 1;
+  const b = el('button', 'next', last ? 'Zum Ergebnis' : 'Weiter');
+  b.type = 'button';
+  b.addEventListener('click', () => { index++; show(); });
+  card.appendChild(b);
+}
+// Antworten gemischt anzeigen; texts[0] ist richtig
+function options(card, texts, done) {
+  const order = shuffled(texts.length);
+  const buttons = order.map(i => {
+    const b = el('button', 'opt', texts[i]);
+    b.type = 'button';
+    card.appendChild(b);
+    return [b, i];
+  });
+  buttons.forEach(([b, i]) => b.addEventListener('click', () => {
+    buttons.forEach(([x, k]) => { x.disabled = true; if (k === 0) x.classList.add('right'); });
+    if (i !== 0) b.classList.add('wrong');
+    done(i === 0);
+  }));
+}
+
+function showRound(r, number) {
+  const card = el('section', 'card');
+  card.appendChild(el('p', 'label', 'Teil 1 · EZB-Rat · ' + r.label));
+  const facts = el('div', 'facts');
+  r.facts.forEach(f => {
+    const box = el('div', 'fact');
+    box.appendChild(el('span', '', f[0]));
+    box.appendChild(el('b', '', f[1]));
+    box.appendChild(el('small', '', f[2]));
+    facts.appendChild(box);
+  });
+  card.appendChild(facts);
+  card.appendChild(el('p', 'situation', r.situation));
+  const buttons = r.options.map((o, oi) => {
+    const b = el('button', 'opt');
+    b.type = 'button';
+    b.appendChild(el('i', '', o.icon));
+    b.appendChild(el('span', '', o.label));
+    b.addEventListener('click', () => decide(oi));
+    card.appendChild(b);
+    return b;
+  });
+  stage.appendChild(card);
+
+  function decide(oi) {
+    const o = r.options[oi];
+    buttons.forEach(b => b.disabled = true);
+    buttons[oi].classList.add('chosen');
+    buttons[oi].classList.add(o.good ? 'good' : 'notgood');
+    if (o.good) points++;
+    card.appendChild(el('p', 'rating ' + (o.good ? 'good' : 'notgood'), 'Eure Entscheidung: ' + o.rating));
+    const list = el('ul', 'effects');
+    [['Euer Laden: ', o.laden], ['Familie Berger: ', o.sparer], ['Preise: ', o.preise]].forEach(([head, text]) => {
+      const li = el('li');
+      li.appendChild(el('b', '', head));
+      li.appendChild(document.createTextNode(text));
+      list.appendChild(li);
+    });
+    card.appendChild(list);
+    card.appendChild(el('p', 'ask', 'Welche Begründung passt zur Lage?'));
+    options(card, r.reasons, right => {
+      if (right) points++;
+      const real = el('div', 'real');
+      real.appendChild(el('b', '', 'Das tat die EZB wirklich'));
+      real.appendChild(document.createTextNode(r.real));
+      card.appendChild(real);
+      nextButton(card);
+    });
+  }
+}
+
+function showQuestion(q, label) {
+  const card = el('section', 'card');
+  card.appendChild(el('p', 'label', label));
+  card.appendChild(el('p', 'situation', q.question));
+  stage.appendChild(card);
+  options(card, q.options, right => {
+    if (right) points++;
+    const ex = el('p', 'explain');
+    ex.appendChild(el('b', right ? 'r' : 'f', right ? 'Richtig. ' : 'Leider falsch. '));
+    ex.appendChild(document.createTextNode(q.explanation));
+    card.appendChild(ex);
+    nextButton(card);
+  });
+}
+
+function showResult() {
+  const r = el('section');
+  r.id = 'result';
+  r.appendChild(el('strong', '', points + ' von ' + TOTAL + ' Punkten'));
+  r.appendChild(el('span', '', points >= 12 ? 'Stark – ihr könntet im EZB-Rat sitzen.'
+    : points >= 8 ? 'Solide. Schaut euch die Fragen, bei denen ihr unsicher wart, im Heft noch einmal an.'
+    : 'Da geht noch mehr: Merksätze im Heft wiederholen und das Spiel noch einmal spielen.'));
+  r.appendChild(el('small', '', 'Merkt euch eure Entscheidung in Runde 3 – und warum. Gleich fragt eure Lehrkraft nach.'));
+  const again = el('button', 'next', 'Noch einmal spielen');
+  again.type = 'button';
+  again.addEventListener('click', () => { points = 0; index = 0; show(); });
+  r.appendChild(again);
+  stage.appendChild(r);
+}
+
+function show() {
+  clearStage();
+  const a = ROUNDS.length, b = a + TODAY.length;
+  if (index < a) showRound(ROUNDS[index], index + 1);
+  else if (index < b) showQuestion(TODAY[index - a], 'Teil 2 · Heute · Frage ' + (index - a + 1) + ' von ' + TODAY.length);
+  else if (index < STEPS) showQuestion(REVIEW[index - b], 'Teil 3 · Rückblick · Frage ' + (index - b + 1) + ' von ' + REVIEW.length);
+  else showResult();
+  if (typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
+}
+
+show();
+</script>
+</body>
+</html>
